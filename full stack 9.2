@@ -1,0 +1,214 @@
+# =====================================================
+# 📁 PROJECT STRUCTURE: docker-react-app/
+# =====================================================
+# docker-react-app/
+# ├── Dockerfile
+# ├── .dockerignore
+# ├── package.json
+# ├── public/
+# │   └── index.html
+# ├── src/
+# │   ├── index.js
+# │   └── App.js
+# └── .github/
+#     └── workflows/
+#         └── main.yml
+# =====================================================
+
+
+
+# =====================================================
+# 🧱 Dockerfile
+# =====================================================
+FROM node:18-alpine AS build
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm install
+
+COPY . .
+RUN npm run build
+
+
+FROM nginx:alpine
+RUN rm -rf /usr/share/nginx/html/*
+COPY --from=build /app/build /usr/share/nginx/html
+
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+
+
+
+# =====================================================
+# 🗂️ .dockerignore
+# =====================================================
+node_modules
+build
+.dockerignore
+Dockerfile
+.git
+.gitignore
+README.md
+
+
+
+# =====================================================
+# ⚙️ package.json
+# =====================================================
+{
+  "name": "docker-react-app",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "react-scripts": "5.0.1"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject"
+  }
+}
+
+
+
+# =====================================================
+# 🌐 public/index.html
+# =====================================================
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dockerized React App</title>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
+
+
+
+# =====================================================
+# ⚛️ src/index.js
+# =====================================================
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+
+
+# =====================================================
+# 💻 src/App.js
+# =====================================================
+import React from "react";
+
+function App() {
+  return (
+    <div
+      style={{
+        textAlign: "center",
+        marginTop: "100px",
+        fontFamily: "Arial, sans-serif",
+      }}
+    >
+      <h1>🚀 Welcome to Dockerized React App!</h1>
+      <p>This React app is running inside a Docker container using a multi-stage build.</p>
+      <p>Served efficiently by Nginx ⚡</p>
+    </div>
+  );
+}
+
+export default App;
+
+
+
+# =====================================================
+# ⚙️ CI/CD PIPELINE: .github/workflows/main.yml
+# =====================================================
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main  # Trigger workflow on every push to main branch
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest  # Use the latest Ubuntu runner
+
+    steps:
+      # -----------------------------------------------
+      # Step 1: Checkout Repository
+      # -----------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # -----------------------------------------------
+      # Step 2: Set Up Node.js
+      # -----------------------------------------------
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      # -----------------------------------------------
+      # Step 3: Install Dependencies
+      # -----------------------------------------------
+      - name: Install dependencies
+        run: npm install
+
+      # -----------------------------------------------
+      # Step 4: Run Tests
+      # -----------------------------------------------
+      - name: Run tests
+        run: npm test --if-present
+
+      # -----------------------------------------------
+      # Step 5: Build Project
+      # -----------------------------------------------
+      - name: Build project
+        run: npm run build
+
+      # -----------------------------------------------
+      # Step 6 (Optional): Deploy to GitHub Pages
+      # -----------------------------------------------
+      - name: Deploy to GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build
+
+      # -----------------------------------------------
+      # Step 7: Success Message
+      # -----------------------------------------------
+      - name: Success message
+        run: echo "✅ CI/CD pipeline completed successfully!"
+      
+
+
+# =====================================================
+# 🧩 RUN & TEST LOCALLY
+# =====================================================
+# 1️⃣ Build Docker Image
+docker build -t react-app:latest .
+
+# 2️⃣ Run Container
+docker run -d -p 80:80 react-app:latest
+
+# 3️⃣ Visit http://localhost to see your running React app
+
+# 4️⃣ Push to GitHub → workflow runs automatically (Actions tab)
+#     ✅ Tests + Build + (optional) GitHub Pages deployment
